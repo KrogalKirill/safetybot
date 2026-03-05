@@ -598,6 +598,5 @@ if __name__ == '__main__':
     bot.infinity_polling(
         timeout=35,
         long_polling_timeout=35,
-        drop_pending_updates=True,  # очищаем очередь старых сообщений
         allowed_updates=["message", "callback_query"]  # только нужные типы
     )
