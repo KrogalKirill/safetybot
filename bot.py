@@ -674,9 +674,13 @@ if __name__ == '__main__':
     thread.daemon = True
     thread.start()
 
+    # Установка/проверка webhook (один раз при запуске)
     try:
-        bot.infinity_polling()
+        bot.delete_webhook(drop_pending_updates=True)  # очищаем старый, если был
+        print("Старый webhook удалён")
+
+        webhook_url = f"https://schipach.pythonanywhere.com/{TOKEN}"
+        bot.set_webhook(url=webhook_url)
+        print(f"Webhook установлен на: {webhook_url}")
     except Exception as e:
-        print(f"⚠️ Ошибка подключения: {e}")
-        time.sleep(5)
-        bot.infinity_polling()
+        print(f"Ошибка установки webhook: {e}")
