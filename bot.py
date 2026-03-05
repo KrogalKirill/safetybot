@@ -10,7 +10,7 @@ import random
 import math
 
 # ================= НАСТРОЙКИ =================
-TOKEN = '8755680538:AAGRz7VRDKuYMVWRmFicXkxL-bQXZNn8YKg'  # <-- ВСТАВЬТЕ СЮДА ТОКЕН ОТ @BotFather
+TOKEN = '8755680538:AAGRz7VRDKuYMVWRmFicXkxL-bQXZNn8YKg'  # ← ваш токен
 bot = telebot.TeleBot(TOKEN)
 
 DB_NAME = 'users.db'
@@ -22,11 +22,8 @@ def init_db():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
 
-    cursor.execute('DROP TABLE IF EXISTS users')
-    cursor.execute('DROP TABLE IF EXISTS user_progress')
-
     cursor.execute('''
-        CREATE TABLE users (
+        CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY,
             username TEXT,
             water_cert INTEGER DEFAULT 0,
@@ -35,7 +32,7 @@ def init_db():
     ''')
 
     cursor.execute('''
-        CREATE TABLE user_progress (
+        CREATE TABLE IF NOT EXISTS user_progress (
             user_id INTEGER,
             chapter_id INTEGER,
             topic_id INTEGER,
@@ -46,7 +43,7 @@ def init_db():
 
     conn.commit()
     conn.close()
-    print("✅ База данных инициализирована")
+    print("✅ База данных готова (таблицы проверены/созданы)")
 
 
 def add_user(user_id, username):
@@ -108,14 +105,10 @@ def get_username(user_id):
 
 # ================= ГЕНЕРАЦИЯ НАГРАД =================
 def draw_star(draw, center_x, center_y, size, color):
-    """Рисует звезду"""
     points = []
     for i in range(10):
         angle = math.pi / 2 + i * math.pi / 5
-        if i % 2 == 0:
-            radius = size
-        else:
-            radius = size // 2
+        radius = size if i % 2 == 0 else size // 2
         x = center_x + radius * math.cos(angle)
         y = center_y - radius * math.sin(angle)
         points.append((x, y))
@@ -123,79 +116,45 @@ def draw_star(draw, center_x, center_y, size, color):
 
 
 def generate_medal_image(username, chapter_name, topic_name):
-    # Очищаем от эмодзи
     chapter_name = chapter_name.replace('🌊 ', '').replace('🔥 ', '')
-
     img = Image.new('RGB', (600, 600), color='#FFFFFF')
     draw = ImageDraw.Draw(img)
-
-    # Золотые круги
     draw.ellipse([20, 20, 580, 580], fill='#FFD700', outline='#DAA520', width=10)
     draw.ellipse([40, 40, 560, 560], fill='#FFF8DC', outline='#FFD700', width=4)
     draw.ellipse([70, 70, 530, 530], fill='#FFFACD', outline='#DAA520', width=2)
-
-    # Лента
     draw.polygon([(220, 15), (380, 15), (360, 55), (240, 55)], fill='#DC143C', outline='#8B0000', width=2)
-
     try:
         font_title = ImageFont.truetype("arial.ttf", 44)
         font_subtitle = ImageFont.truetype("arial.ttf", 30)
         font_text = ImageFont.truetype("arial.ttf", 26)
         font_small = ImageFont.truetype("arial.ttf", 20)
     except:
-        font_title = ImageFont.load_default()
-        font_subtitle = ImageFont.load_default()
-        font_text = ImageFont.load_default()
-        font_small = ImageFont.load_default()
-
-    # Заголовок
+        font_title = font_subtitle = font_text = font_small = ImageFont.load_default()
     draw.text((300, 100), "МЕДАЛЬ", fill='#8B0000', anchor="mm", font=font_title)
-
-    # Звезда
     draw_star(draw, 300, 190, 45, '#FFD700')
-
-    # Имя
     draw.text((300, 260), username, fill='#000000', anchor="mm", font=font_subtitle)
-
-    # За тему
     draw.text((300, 310), "За тему:", fill='#555555', anchor="mm", font=font_small)
-
-    # Тема
     draw.text((300, 355), topic_name, fill='#000080', anchor="mm", font=font_subtitle)
-
-    # Глава
     draw.text((300, 405), chapter_name, fill='#228B22', anchor="mm", font=font_text)
-
-    # Линия
     draw.line([(180, 450), (420, 450)], fill='#DAA520', width=2)
-
-    # Дата
     today = datetime.now().strftime("%d.%m.%Y")
     draw.text((300, 480), today, fill='#888888', anchor="mm", font=font_small)
-
     filename = f"medal_{username}_{int(time.time())}.png"
     img.save(filename)
     return filename
 
 
 def generate_certificate_image(username, chapter_name):
-    # Очищаем от эмодзи
     chapter_name = chapter_name.replace('🌊 ', '').replace('🔥 ', '')
-
     img = Image.new('RGB', (1000, 700), color='#FFFFFF')
     draw = ImageDraw.Draw(img)
-
-    # Фон и рамки
     draw.rectangle([15, 15, 985, 685], fill='#FFF8DC', outline='#DAA520', width=10)
     draw.rectangle([30, 30, 970, 670], outline='#FFD700', width=3)
     draw.rectangle([45, 45, 955, 655], outline='#DAA520', width=1)
-
-    # Углы
     draw.rectangle([45, 45, 105, 105], fill='#FFD700', outline='#DAA520')
     draw.rectangle([895, 45, 955, 105], fill='#FFD700', outline='#DAA520')
     draw.rectangle([45, 595, 105, 655], fill='#FFD700', outline='#DAA520')
     draw.rectangle([895, 595, 955, 655], fill='#FFD700', outline='#DAA520')
-
     try:
         font_main_title = ImageFont.truetype("arial.ttf", 60)
         font_subtitle = ImageFont.truetype("arial.ttf", 32)
@@ -203,49 +162,24 @@ def generate_certificate_image(username, chapter_name):
         font_name = ImageFont.truetype("arial.ttf", 44)
         font_small = ImageFont.truetype("arial.ttf", 22)
     except:
-        font_main_title = ImageFont.load_default()
-        font_subtitle = ImageFont.load_default()
-        font_text = ImageFont.load_default()
-        font_name = ImageFont.load_default()
-        font_small = ImageFont.load_default()
-
-    # Заголовок СЕРТИФИКАТ
+        font_main_title = font_subtitle = font_text = font_name = font_small = ImageFont.load_default()
     draw.text((500, 85), "СЕРТИФИКАТ", fill='#8B0000', anchor="mm", font=font_main_title)
-
-    # Линия под заголовком
     draw.line([(300, 120), (700, 120)], fill='#DAA520', width=2)
-
-    # Награждается
     draw.text((500, 165), "Награждается:", fill='#333333', anchor="mm", font=font_subtitle)
-
-    # Имя
     draw.text((500, 220), username, fill='#000080', anchor="mm", font=font_name)
-
-    # Текст
     draw.text((500, 275), "за успешное освоение курса", fill='#555555', anchor="mm", font=font_small)
-
-    # Название главы
     draw.text((500, 330), chapter_name, fill='#228B22', anchor="mm", font=font_text)
-
-    # Печать с галочкой (справа по центру) - ИСПРАВЛЕНО
     draw.ellipse([750, 420, 900, 570], fill='#FFF8DC', outline='#DAA520', width=3)
-    # Галочка
     draw.line([(780, 490), (810, 520), (870, 460)], fill='#228B22', width=6)
     draw.text((825, 540), "одобрено", fill='#8B0000', anchor="mm", font=font_small)
-
-    # Статус (слева внизу) - ИСПРАВЛЕНО
     draw.text((400, 600), "Статус: Эксперт безопасности", fill='#228B22', anchor="mm", font=font_text)
-
-    # Дата (по центру внизу)
     today = datetime.now().strftime("%d.%m.%Y")
     draw.text((400, 635), f"Дата выдачи: {today}", fill='#666666', anchor="mm", font=font_subtitle)
-
-    # Подпись (справа внизу)
     draw.text((750, 635), "Подпись: ______", fill='#666666', anchor="mm", font=font_small)
-
     filename = f"cert_{username}_{int(time.time())}.png"
     img.save(filename)
     return filename
+
 
 # ================= ДАННЫЕ ТЕСТА =================
 CHAPTERS = {
@@ -388,54 +322,37 @@ TIPS_LIST = [
 # ================= КЛАВИАТУРЫ =================
 def get_main_keyboard():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    btn_water = types.KeyboardButton("🌊 Глава: Вода")
-    btn_fire = types.KeyboardButton("🔥 Глава: Огонь")
-    btn_tip = types.KeyboardButton("💡 Совет дня")
-    btn_sos = types.KeyboardButton("🆘 SOS")
-    btn_cert = types.KeyboardButton("🏆 Награды")
-
-    markup.add(btn_water, btn_fire)
-    markup.add(btn_tip, btn_sos)
-    markup.add(btn_cert)
+    markup.add(types.KeyboardButton("🌊 Глава: Вода"), types.KeyboardButton("🔥 Глава: Огонь"))
+    markup.add(types.KeyboardButton("💡 Совет дня"), types.KeyboardButton("🆘 SOS"))
+    markup.add(types.KeyboardButton("🏆 Награды"))
     return markup
 
 
 def get_topics_keyboard(chapter_id, user_id):
     markup = types.InlineKeyboardMarkup(row_width=1)
     topics = TOPICS[chapter_id]
-
     for i, topic in enumerate(topics):
-        # Проверяем, пройдена ли тема
-        if is_topic_completed(user_id, chapter_id, i):
-            btn_text = f"✅ {topic}"
-        else:
-            btn_text = f"⬜ {topic}"
-
-        btn = types.InlineKeyboardButton(btn_text, callback_data=f"topic_{chapter_id}_{i}")
+        prefix = "✅" if is_topic_completed(user_id, chapter_id, i) else "⬜"
+        btn = types.InlineKeyboardButton(f"{prefix} {topic}", callback_data=f"topic_{chapter_id}_{i}")
         markup.add(btn)
-
-    btn_back = types.InlineKeyboardButton("🔙 Назад в меню", callback_data="back_to_menu")
-    markup.add(btn_back)
+    markup.add(types.InlineKeyboardButton("🔙 Назад в меню", callback_data="back_to_menu"))
     return markup
 
 
 def get_cancel_keyboard():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=1)
-    btn_cancel = types.KeyboardButton("❌ Отменить тест")
-    markup.add(btn_cancel)
+    markup.add(types.KeyboardButton("❌ Отменить тест"))
     return markup
 
 
 def get_answer_keyboard(answers):
     markup = types.InlineKeyboardMarkup(row_width=1)
     for i, ans in enumerate(answers):
-        btn = types.InlineKeyboardButton(ans, callback_data=f"ans_{i}")
-        markup.add(btn)
+        markup.add(types.InlineKeyboardButton(ans, callback_data=f"ans_{i}"))
     return markup
 
 
 # ================= ОБРАБОТЧИКИ =================
-
 @bot.message_handler(commands=['start'])
 def start_command(message):
     add_user(message.chat.id, message.from_user.first_name)
@@ -446,61 +363,51 @@ def start_command(message):
     )
 
 
-@bot.message_handler(func=lambda message: message.text == "💡 Совет дня")
+@bot.message_handler(func=lambda m: m.text == "💡 Совет дня")
 def handle_tip(message):
     tip = random.choice(TIPS_LIST)
     bot.send_message(message.chat.id, tip, reply_markup=get_main_keyboard())
 
 
-@bot.message_handler(func=lambda message: message.text == "🆘 SOS")
+@bot.message_handler(func=lambda m: m.text == "🆘 SOS")
 def handle_sos(message):
-    sos_text = "🆘 **ЭКСТРЕННЫЕ СЛУЖБЫ:**\n\n📞 112 - Единый\n🚑 103 - Скорая\n🔥 101 - Пожарные\n👮 102 - Полиция"
-    bot.send_message(message.chat.id, sos_text, parse_mode="Markdown", reply_markup=get_main_keyboard())
+    text = "🆘 **ЭКСТРЕННЫЕ СЛУЧАИ:**\n\n📞 112 — Единый\n🚑 103 — Скорая\n🔥 101 — Пожарные\n👮 102 — Полиция"
+    bot.send_message(message.chat.id, text, parse_mode="Markdown", reply_markup=get_main_keyboard())
 
 
-@bot.message_handler(func=lambda message: message.text == "🏆 Награды")
+@bot.message_handler(func=lambda m: m.text == "🏆 Награды")
 def handle_check_awards(message):
     user_id = message.chat.id
     w_cert, f_cert = get_user_certs(user_id)
-
-    msg = "🏆 **Ваши награды:**\n\n"
-
-    msg += "**Медали:**\n"
+    msg = "🏆 **Ваши награды:**\n\n**Медали:**\n"
     for ch_id in [0, 1]:
         chapter_clean = CHAPTERS[ch_id].replace('🌊 ', '').replace('🔥 ', '')
         for t_id in range(5):
             if is_topic_completed(user_id, ch_id, t_id):
-                topic_name = TOPICS[ch_id][t_id]
-                msg += f"✅ {chapter_clean} — {topic_name}\n"
-
+                msg += f"✅ {chapter_clean} — {TOPICS[ch_id][t_id]}\n"
     msg += "\n**Сертификаты:**\n"
-    if w_cert:
-        msg += "✅ Сертификат «Безопасность на воде»\n"
-    else:
-        msg += "⬜ Сертификат «Безопасность на воде»\n"
-    if f_cert:
-        msg += "✅ Сертификат «Пожарная безопасность»\n"
-    else:
-        msg += "⬜ Сертификат «Пожарная безопасность»\n"
-
+    msg += "✅ " if w_cert else "⬜ "
+    msg += "Сертификат «Безопасность на воде»\n"
+    msg += "✅ " if f_cert else "⬜ "
+    msg += "Сертификат «Пожарная безопасность»\n"
     bot.send_message(user_id, msg, reply_markup=get_main_keyboard())
 
 
-@bot.message_handler(func=lambda message: message.text == "🌊 Глава: Вода")
+@bot.message_handler(func=lambda m: m.text == "🌊 Глава: Вода")
 def select_water_chapter(message):
     markup = get_topics_keyboard(0, message.chat.id)
     bot.send_message(message.chat.id, "🌊 **Безопасность на воде**\nВыберите тему:", parse_mode="Markdown",
                      reply_markup=markup)
 
 
-@bot.message_handler(func=lambda message: message.text == "🔥 Глава: Огонь")
+@bot.message_handler(func=lambda m: m.text == "🔥 Глава: Огонь")
 def select_fire_chapter(message):
     markup = get_topics_keyboard(1, message.chat.id)
     bot.send_message(message.chat.id, "🔥 **Пожарная безопасность**\nВыберите тему:", parse_mode="Markdown",
                      reply_markup=markup)
 
 
-@bot.message_handler(func=lambda message: message.text == "❌ Отменить тест")
+@bot.message_handler(func=lambda m: m.text == "❌ Отменить тест")
 def cancel_test(message):
     user_id = message.chat.id
     if user_id in quiz_sessions:
@@ -614,9 +521,8 @@ def finish_topic(user_id):
                 bot.send_photo(user_id, photo, caption=f"🏅 Медаль за тему: {topic_name}")
             os.remove(medal_path)
         except Exception as e:
-            bot.send_message(user_id, f"Ошибка: {e}")
+            bot.send_message(user_id, f"Ошибка генерации медали: {e}")
 
-        # Проверка на сертификат
         all_completed = True
         for t_id in range(5):
             if not is_topic_completed(user_id, chapter_id, t_id):
@@ -634,11 +540,10 @@ def finish_topic(user_id):
                                    caption=f"📜 СЕРТИФИКАТ: {chapter_name.replace('🌊 ', '').replace('🔥 ', '')}")
                 os.remove(cert_path)
             except Exception as e:
-                bot.send_message(user_id, f"Ошибка: {e}")
+                bot.send_message(user_id, f"Ошибка генерации сертификата: {e}")
     else:
         bot.send_message(user_id, f"Вы набрали {score}/5.\nНужно 5/5 для медали. Попробуйте снова!")
 
-    # Обновляем кнопки с галочками
     markup = get_topics_keyboard(chapter_id, user_id)
     bot.send_message(user_id, "Выберите следующую тему:", reply_markup=markup)
 
@@ -656,31 +561,43 @@ def daily_scheduler():
 
             msg = f"☀️ **Доброе утро!**\n\n{random.choice(TIPS_LIST)}"
 
+            sent_count = 0
             for uid in users:
                 try:
                     bot.send_message(uid, msg, parse_mode="Markdown")
+                    sent_count += 1
                 except:
                     pass
+
+            print(f"Рассылка отправлена {sent_count} пользователям")
             time.sleep(60)
         time.sleep(30)
 
 
 # ================= ЗАПУСК =================
 if __name__ == '__main__':
+    print("================== Запуск бота ==================")
+
+    # Удаляем любой старый webhook (очень важно!)
+    try:
+        bot.delete_webhook(drop_pending_updates=True)
+        print("Старый webhook удалён (или его не было)")
+    except Exception as e:
+        print(f"Не удалось удалить webhook (возможно, его не было): {e}")
+
     init_db()
     print("🤖 Бот запущен...")
 
-    thread = threading.Thread(target=daily_scheduler)
-    thread.daemon = True
+    # Запуск планировщика рассылок в фоне
+    thread = threading.Thread(target=daily_scheduler, daemon=True)
     thread.start()
+    print("Планировщик ежедневных рассылок запущен")
 
-    # Установка/проверка webhook (один раз при запуске)
-    try:
-        bot.delete_webhook(drop_pending_updates=True)  # очищаем старый, если был
-        print("Старый webhook удалён")
-
-        webhook_url = f"https://schipach.pythonanywhere.com/{TOKEN}"
-        bot.set_webhook(url=webhook_url)
-        print(f"Webhook установлен на: {webhook_url}")
-    except Exception as e:
-        print(f"Ошибка установки webhook: {e}")
+    # Запуск основного режима — polling
+    print("Запуск infinity_polling...")
+    bot.infinity_polling(
+        timeout=35,
+        long_polling_timeout=35,
+        drop_pending_updates=True,  # очищаем очередь старых сообщений
+        allowed_updates=["message", "callback_query"]  # только нужные типы
+    )
